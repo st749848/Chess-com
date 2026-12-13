@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c36"><title>Переводчик</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1428;--panel:#172440;--line:#2a3b5d;--blue:#65a8ff;--text:#f4f7ff;--muted:#aab8d2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a3158 0,#0c1428 55%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(760px,100%);margin:auto;padding:24px 16px 48px}.head{text-align:center;margin:10px 0 24px}.logo{font-size:38px}.head h1{font-size:32px;margin:4px}.head p{color:var(--muted);margin:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.tab,button,.filelabel{border:1px solid var(--line);border-radius:13px;padding:12px;background:#1a2a49;color:var(--text);font:inherit;cursor:pointer}.tab.active,button.primary{background:var(--blue);color:#07152b;border-color:var(--blue);font-weight:700}
+.card{background:rgba(23,36,64,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0002}
+.langs{display:grid;grid-template-columns:1fr 48px 1fr;gap:8px;align-items:center}.lang{background:#101d36;color:white;border:1px solid var(--line);padding:12px;border-radius:12px;width:100%;font:inherit}.swap{font-size:20px;padding:10px}
+textarea{width:100%;min-height:150px;resize:vertical;background:#101d36;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;margin-top:14px;outline-color:var(--blue)}
+.result{min-height:110px;white-space:pre-wrap;overflow-wrap:anywhere;background:#101d36;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;color:#e7f1ff}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
+button:disabled{opacity:.5;cursor:not-allowed}.mic{font-size:48px;text-align:center;margin:12px}.center{text-align:center}.filelabel{display:inline-block}.filelabel input{display:none}.history-item{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.history-item:last-child{border:0}
+@media(max-width:480px){main{padding:16px 12px 32px}.card{padding:14px}.head h1{font-size:28px}.tab{padding:10px 5px;font-size:14px}}
+</style></head>
+<body><main>
+<header class="head"><div class="logo">🌐</div><h1>Переводчик</h1><p>Русский ↔ English · текст, голос и фото</p></header>
+<nav class="tabs"><button class="tab active" data-tab="text">✍️ Текст</button><button class="tab" data-tab="voice">🎙️ Голос</button><button class="tab" data-tab="photo">📷 Фото</button></nav>
+<section id="text" class="card panel">
+<div class="langs"><select id="from" class="lang"><option value="ru">Русский</option><option value="en">English</option></select><button id="swap" class="swap" title="Поменять языки">⇄</button><select id="to" class="lang"><option value="en">English</option><option value="ru">Русский</option></select></div>
+<textarea id="source" placeholder="Введите текст для перевода…"></textarea>
+<div class="actions"><button class="primary" id="translate">Перевести</button><button id="clear">Очистить</button></div>
+<div class="muted" id="textStatus" aria-live="polite"></div><div id="translation" class="result" aria-live="polite">Здесь появится перевод.</div>
+<div class="actions"><button id="copy">📋 Копировать</button><button id="speak">🔊 Озвучить</button></div>
+</section>
+<section id="voice" class="card panel hidden"><div class="langs"><select id="vfrom" class="lang"><option value="ru">Русский</option><option value="en">English</option></select><button id="vswap" class="swap">⇄</button><select id="vto" class="lang"><option value="en">English</option><option value="ru">Русский</option></select></div>
+<div class="mic">🎙️</div><p class="center" id="voiceStatus">Нажми кнопку и говори. Перевод появится после распознавания фразы.</p>
+<div class="actions"><button class="primary" id="startVoice">Начать говорить</button><button id="stopVoice" disabled>Остановить</button></div>
+<div class="muted">Для распознавания речи нужен поддерживаемый браузер (например, Chrome) и разрешение на микрофон.</div>
+<div class="muted">Распознано:</div><div id="heard" class="result">—</div><div class="muted">Перевод:</div><div id="voiceResult" class="result">—</div><div class="actions"><button id="voiceSpeak">🔊 Озвучить перевод</button></div>
+</section>
+<section id="photo" class="card panel hidden"><div class="langs"><select id="pfrom" class="lang"><option value="ru">Русский</option><option value="en">English</option></select><button id="pswap" class="swap">⇄</button><select id="pto" class="lang"><option value="en">English</option><option value="ru">Русский</option></select></div>
+<p>Сфотографируй текст или выбери изображение из галереи.</p><label class="filelabel">📷 Выбрать фото <input id="photoFile" type="file" accept="image/*" capture="environment"></label>
+<div id="previewWrap" class="hidden"><img id="preview" alt="Выбранная фотография" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;margin-top:12px"></div>
+<div class="actions"><button class="primary" id="scan" disabled>Распознать и перевести</button></div><div id="photoStatus" class="muted" aria-live="polite"></div>
+<div class="muted">Распознанный текст:</div><div id="ocrText" class="result">—</div><div class="muted">Перевод:</div><div id="photoResult" class="result">—</div><div class="actions"><button id="photoSpeak">🔊 Озвучить перевод</button></div>
+</section>
+<section class="card"><b>🕘 История переводов</b><div id="history" class="muted" style="margin-top:8px">История пока пуста.</div><div class="actions"><button id="clearHistory">Очистить историю</button></div></section>
+<footer class="muted center">Перевод выполняется через интернет. Не загружай конфиденциальные документы.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let lastTranslation='',voiceRecognition=null,photoImage=null;
+function langPair(prefix){return [$ (prefix+'from').value,$(prefix+'to').value]}
+function swapPair(a,b){const x=$(a).value;$(a).value=$(b).value;$(b).value=x}
+$('swap').onclick=()=>swapPair('from','to');$('vswap').onclick=()=>swapPair('vfrom','vto');$('pswap').onclick=()=>swapPair('pfrom','pto');
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!==btn.dataset.tab))});
+async function translate(text,from,to){if(!text.trim())throw Error('Сначала введи или распознай текст.');const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,450))+'&langpair='+from+'|'+to;const res=await fetch(url);if(!res.ok)throw Error('Сервис перевода временно недоступен. Попробуй ещё раз.');const data=await res.json();if(data.responseStatus!==200)throw Error(data.responseDetails||'Не удалось перевести текст.');return data.responseData.translatedText}
+function addHistory(a,b,from,to){let h=JSON.parse(localStorage.getItem('translatorHistory')||'[]');h.unshift({a,b,from,to});localStorage.setItem('translatorHistory',JSON.stringify(h.slice(0,12)));renderHistory()}
+function renderHistory(){let h=JSON.parse(localStorage.getItem('translatorHistory')||'[]');$('history').innerHTML=h.length?h.map(x=>'<div class="history-item"><b>'+escapeHtml(x.a)+'</b><div>→ '+escapeHtml(x.b)+'</div><small>'+x.from.toUpperCase()+' → '+x.to.toUpperCase()+'</small></div>').join(''):'История пока пуста.'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function doTranslate(input,from,to,out,status){status.textContent='Перевожу…';out.textContent='';try{const t=await translate(input,from,to);out.textContent=t;lastTranslation=t;addHistory(input,t,from,to);status.textContent='Готово';return t}catch(e){status.textContent=e.message;throw e}}
+$('translate').onclick=()=>doTranslate($('source').value,...langPair(''),$('translation'),$('textStatus')).catch(()=>{});
+$('clear').onclick=()=>{$('source').value='';$('translation').textContent='Здесь появится перевод.';$('textStatus').textContent=''};
+$('copy').onclick=async()=>{if(!$('translation').textContent.trim())return;try{await navigator.clipboard.writeText($('translation').textContent);$('textStatus').textContent='Скопировано!'}catch(e){$('textStatus').textContent='Не удалось скопировать.'}};
+function speak(text,lang){if(!text)return;if(!('speechSynthesis'in window)){alert('Озвучивание не поддерживается этим браузером.');return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=lang==='ru'?'ru-RU':'en-US';speechSynthesis.speak(u)}
+$('speak').onclick=()=>speak($('translation').textContent,$('to').value);
+$('voiceSpeak').onclick=()=>speak($('voiceResult').textContent,$('vto').value);
+$('photoSpeak').onclick=()=>speak($('photoResult').textContent,$('pto').value);
+function setupRecognition(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let r=new SR();r.continuous=true;r.interimResults=true;r.onresult=async e=>{let final='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript+' ';else interim+=e.results[i][0].transcript}if(final.trim()){$('heard').textContent=final.trim();try{await doTranslate(final,$('vfrom').value,$('vto').value,$('voiceResult'),$('voiceStatus'));}catch(e){}}else $('voiceStatus').textContent='Слышу: '+interim};r.onerror=e=>{$('voiceStatus').textContent='Ошибка микрофона: '+e.error};r.onend=()=>{$('startVoice').disabled=false;$('stopVoice').disabled=true};return r}
+$('startVoice').onclick=()=>{voiceRecognition=setupRecognition();if(!voiceRecognition){$('voiceStatus').textContent='Распознавание речи не поддерживается. Открой приложение в Chrome.';return}voiceRecognition.lang=$('vfrom').value==='ru'?'ru-RU':'en-US';try{voiceRecognition.start();$('startVoice').disabled=true;$('stopVoice').disabled=false;$('voiceStatus').textContent='Слушаю… Говори.'}catch(e){$('voiceStatus').textContent='Не удалось включить микрофон. Попробуй ещё раз.'}};
+$('stopVoice').onclick=()=>{if(voiceRecognition)voiceRecognition.stop()};
+$('photoFile').onchange=e=>{const f=e.target.files[0];if(!f)return;photoImage=f;$('preview').src=URL.createObjectURL(f);$('previewWrap').classList.remove('hidden');$('scan').disabled=false;$('photoStatus').textContent='Фото выбрано.';$('ocrText').textContent='—';$('photoResult').textContent='—'};
+$('scan').onclick=async()=>{if(!photoImage)return;if(!window.Tesseract){$('photoStatus').textContent='Не удалось загрузить распознавание фото. Проверь интернет.';return}$('scan').disabled=true;try{$('photoStatus').textContent='Распознаю текст на фотографии…';const lang=$('pfrom').value==='ru'?'rus':'eng';const result=await Tesseract.recognize(photoImage,lang,{logger:m=>{if(m.status)$('photoStatus').textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'}});const text=result.data.text.trim();if(!text)throw Error('На фото не удалось найти текст. Попробуй сделать снимок чётче.');$('ocrText').textContent=text;await doTranslate(text,$('pfrom').value,$('pto').value,$('photoResult'),$('photoStatus'))}catch(e){$('photoStatus').textContent=e.message||'Ошибка распознавания.'}finally{$('scan').disabled=false}};
+$('clearHistory').onclick=()=>{localStorage.removeItem('translatorHistory');renderHistory()};renderHistory();
+</script></body></html>
