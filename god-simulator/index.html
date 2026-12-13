@@ -14,11 +14,23 @@
 <div class="section"><h2>🚀 Развитие цивилизации</h2><div class="stat"><span>Образование и наука</span><b id="education">1 уровень</b></div><div class="actions"><button id="research" class="primary">Исследовать технологии</button><button id="school">Построить школу</button></div><div class="muted">Наука ускоряет производство, добычу и рост городов.</div></div>
 <div class="section"><h2>🏳️ Государства</h2><div id="nations"></div><div class="field"><input id="nationName" placeholder="Название нового государства" maxlength="24"><button id="createNation">＋ Создать</button></div><div class="muted">Государства развиваются, строят инфраструктуру и конкурируют за ресурсы.</div></div>
 <div class="section"><h2>🏛️ Историческая эпоха</h2><div class="stat"><b id="historyEra">Древний мир</b><span id="historyDesc">Первые поселения и земледелие</span></div><div class="muted" id="historyProgress">Путь цивилизации начинается</div></div><div class="section"><h2>📜 События мира</h2><div class="log" id="log">Мир создан. Начни со строительства города и дорог.</div></div></aside></main>
-<script src="https://cdn.jsdelivr.net/npm/d3-geo@3"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
 const $=id=>document.getElementById(id),svg=$('map'),marks=$('marks'),territories=$('territories');
-// Реальная география: контуры стран из набора Natural Earth / world-atlas.
-async function loadRealWorldMap(){try{const data=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r=>{if(!r.ok)throw new Error('map data unavailable');return r.json()});const projection=d3.geoNaturalEarth1().fitExtent([[8,8],[892,462]],topojson.feature(data,data.objects.countries));const path=d3.geoPath(projection);const group=$('countries');topojson.feature(data,data.objects.countries).features.forEach(feature=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path(feature));p.setAttribute('class','country');group.appendChild(p)});$('graticule').setAttribute('d',path(d3.geoGraticule10()));}catch(e){$('countries').innerHTML='<text x="450" y="235" text-anchor="middle" fill="#d8e9df">Не удалось загрузить географическую карту. Проверь подключение к интернету.</text>';log('Не удалось загрузить карту мира: '+e.message)}}
+// Загружаем библиотеки и географические данные с резервных CDN.
+function loadScript(url){return new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=url;el.onload=resolve;el.onerror=()=>reject(new Error('Не загрузилась библиотека'));document.head.appendChild(el)})}
+async function firstAvailable(urls,loader){let error;for(const url of urls){try{return await loader(url)}catch(e){error=e}}throw error||new Error('Источник карты недоступен')}
+async function loadRealWorldMap(){try{
+await firstAvailable(['https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js','https://unpkg.com/d3-geo@3/dist/d3-geo.min.js'],loadScript);
+await firstAvailable(['https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js','https://unpkg.com/topojson-client@3/dist/topojson-client.min.js'],loadScript);
+const data=await firstAvailable(['https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json','https://unpkg.com/world-atlas@2/countries-110m.json'],async url=>{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+const geo=topojson.feature(data,data.objects.countries),projection=d3.geoNaturalEarth1().fitExtent([[8,8],[892,462]],geo),path=d3.geoPath(projection),group=$('countries');
+geo.features.forEach(feature=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path(feature));p.setAttribute('class','country');group.appendChild(p)});
+$('graticule').setAttribute('d',path(d3.geoGraticule10()));
+}catch(e){
+const group=$('countries');
+group.innerHTML='<path class="land" d="M75 110L105 75 165 55 220 75 240 115 210 145 195 190 155 205 130 180 95 170ZM235 215L270 230 285 275 270 330 245 380 220 340 215 285ZM390 105L430 80 490 90 520 120 500 150 455 155 430 140ZM465 175L510 185 545 235 525 310 490 360 460 300 445 235ZM555 100L625 65 710 80 780 115 820 155 790 190 730 185 690 220 640 190 600 155ZM735 280L780 265 820 285 800 320 760 315Z"/>';
+log('Не удалось загрузить подробные границы стран; показана резервная карта. Проверь интернет-соединение.');
+}}
 loadRealWorldMap();
 let tool='city',running=true,year=-3000,pop=8,gdp=0,tech=1,education=1,oil=0,metal=0,energy=0,food=0,roads=0,factories=0,oilWells=0,mines=0,schools=0,cities=0,objects=[],selected=0;
 let nations=[{name:'Солария',flag:'☀️',color:'#e0a83d',capital:'Нова',population:4.2,economy:20,tech:1,army:10}];
