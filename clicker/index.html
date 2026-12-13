@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Супер Кликер</title>
+<style>
+:root{color-scheme:dark;--bg:#101526;--panel:#1b2540;--line:#344466;--gold:#ffd166;--cyan:#65d8e8;--muted:#aab7d2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#26365c 0,#101526 65%);color:#f4f6ff;font:16px system-ui,sans-serif}
+header{padding:22px 16px;text-align:center}h1{margin:0;font-size:clamp(26px,5vw,42px);letter-spacing:.04em}header p{margin:6px 0;color:var(--muted)}
+main{width:min(960px,100%);margin:auto;padding:0 14px 30px;display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.card{background:#1b2540eF;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px #0005}
+.score{text-align:center}.score-label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.12em}.score-value{font-size:clamp(42px,9vw,68px);font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 4px 20px #ffd16630}
+.stats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:10px 0 20px;color:var(--muted)}.stats b{color:white}
+#clicker{width:min(260px,70vw);aspect-ratio:1;border:0;border-radius:50%;display:block;margin:18px auto;background:radial-gradient(circle at 35% 28%,#fff1a8,#ffc247 35%,#e68c20 72%,#a95019);box-shadow:0 12px 0 #8d431b,0 20px 35px #0007,inset 0 5px 12px #fff8;color:#63320e;font-size:72px;cursor:pointer;transition:transform .08s,filter .15s;touch-action:manipulation}
+#clicker:active{transform:translateY(8px) scale(.97);box-shadow:0 4px 0 #8d431b,0 10px 18px #0006,inset 0 5px 12px #fff8}
+#clicker:disabled{filter:grayscale(.7);cursor:not-allowed;opacity:.65}
+.hint{color:var(--muted);font-size:13px;text-align:center;min-height:20px}.energy{display:flex;justify-content:center;gap:7px;margin:12px 0}.heart{font-size:22px;filter:drop-shadow(0 2px 4px #0008)}.heart.off{opacity:.2;filter:grayscale(1)}
+h2{font-size:18px;margin:0 0 14px}.upgrade{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #344466}.upgrade:first-of-type{border-top:0}.upgrade .emoji{font-size:28px;width:38px;text-align:center}.upgrade-info{flex:1;min-width:0}.upgrade-info b{display:block}.upgrade-info small{color:var(--muted);font-size:12px}.buy{border:1px solid #63779f;background:#2b3b60;color:#fff;border-radius:10px;padding:9px 11px;font-weight:700;cursor:pointer;white-space:nowrap}.buy:hover:not(:disabled){background:#3d5685}.buy:disabled{opacity:.4;cursor:not-allowed}
+.progress{height:7px;background:#303b57;border-radius:9px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#a0f2dc);width:100%;transition:width .2s}
+.bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}.secondary{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:9px;cursor:pointer}.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-15px);opacity:0;background:#263b55;border:1px solid #6685ad;padding:10px 16px;border-radius:12px;pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){main{grid-template-columns:1fr}.card{padding:17px}header{padding-top:18px}}
+</style></head>
+<body>
+<header><h1>✨ СУПЕР КЛИКЕР</h1><p>Кликай, копи очки и прокачивайся!</p></header>
+<main>
+<section class="card score">
+ <div class="score-label">Твои очки</div><div class="score-value" id="score">0</div>
+ <div class="stats"><span>За клик: <b id="perClick">+1</b></span><span>Авто: <b id="perSec">0</b>/сек</span></div>
+ <button id="clicker" aria-label="Получить очки">👆</button>
+ <div class="energy" id="hearts" aria-label="Энергия"></div>
+ <div class="hint" id="hint">Нажимай на большую кнопку!</div>
+ <div class="progress"><span id="energyBar"></span></div>
+ <div class="bottom"><button class="secondary" id="save">Сохранить игру</button><button class="secondary" id="reset">Начать заново</button></div>
+</section>
+<section class="card">
+ <h2>🛒 Магазин улучшений</h2>
+ <div class="upgrade"><div class="emoji">💪</div><div class="upgrade-info"><b>Сильный клик</b><small>+1 очко за каждое нажатие</small></div><button class="buy" id="buyPower">Купить · 25</button></div>
+ <div class="upgrade"><div class="emoji">🤖</div><div class="upgrade-info"><b>Автокликер</b><small>+1 очко каждую секунду</small></div><button class="buy" id="buyAuto">Купить · 100</button></div>
+ <div class="upgrade"><div class="emoji">❤️</div><div class="upgrade-info"><b>Дополнительная жизнь</b><small>+1 к запасу энергии</small></div><button class="buy" id="buyLife">Купить · 75</button></div>
+ <div class="upgrade"><div class="emoji">⚡</div><div class="upgrade-info"><b>Быстрое восстановление</b><small>Энергия восстанавливается быстрее</small></div><button class="buy" id="buyRegen">Купить · 150</button></div>
+ <p class="hint" style="text-align:left;margin-top:15px">Каждое нажатие тратит 1 энергию. Энергия постепенно восстанавливается. Автокликер приносит очки даже без нажатий.</p>
+</section>
+</main><div class="toast" id="toast"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let s={score:0,power:1,auto:0,maxEnergy:10,energy:10,regen:1,powerCost:25,autoCost:100,lifeCost:75,regenCost:150};
+let last=Date.now(),toastTimer;
+const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1500)}
+function render(){
+ $('score').textContent=fmt(s.score);$('perClick').textContent='+'+s.power;$('perSec').textContent=s.auto;
+ $('hearts').innerHTML=Array.from({length:s.maxEnergy},(_,i)=>'<span class="heart '+(i<s.energy?'':'off')+'">❤️</span>').join('');
+ $('energyBar').style.width=(s.energy/s.maxEnergy*100)+'%';
+ $('hint').textContent=s.energy>0?'Нажимай на большую кнопку!':'Энергия закончилась — подожди восстановления.';
+ $('clicker').disabled=s.energy<1;
+ [['buyPower',s.powerCost],['buyAuto',s.autoCost],['buyLife',s.lifeCost],['buyRegen',s.regenCost]].forEach(([id,c])=>{$(id).textContent='Купить · '+fmt(c);$(id).disabled=s.score<c});
+}
+function click(){if(s.energy<1)return;s.energy--;s.score+=s.power;render()}
+$('clicker').addEventListener('click',click);
+function buy(costKey,fn){let cost=s[costKey];if(s.score<cost)return;s.score-=cost;fn();render()}
+$('buyPower').onclick=()=>buy('powerCost',()=>{s.power++;s.powerCost=Math.ceil(s.powerCost*1.65)});
+$('buyAuto').onclick=()=>buy('autoCost',()=>{s.auto++;s.autoCost=Math.ceil(s.autoCost*1.8)});
+$('buyLife').onclick=()=>buy('lifeCost',()=>{s.maxEnergy++;s.energy++;s.lifeCost=Math.ceil(s.lifeCost*1.9)});
+$('buyRegen').onclick=()=>buy('regenCost',()=>{s.regen++;s.regenCost=Math.ceil(s.regenCost*2);toast('Энергия восстанавливается быстрее!')});
+function tick(){let now=Date.now(),dt=Math.min((now-last)/1000,2);last=now;s.score+=s.auto*dt;s.energy=Math.min(s.maxEnergy,s.energy+s.regen*dt);render()}
+setInterval(tick,200);
+$('save').onclick=()=>{localStorage.setItem('super-clicker-save',JSON.stringify(s));toast('Игра сохранена!')};
+$('reset').onclick=()=>{if(confirm('Начать новую игру? Весь прогресс будет сброшен.')){s={score:0,power:1,auto:0,maxEnergy:10,energy:10,regen:1,powerCost:25,autoCost:100,lifeCost:75,regenCost:150};render();toast('Новая игра началась!')}};
+try{let saved=localStorage.getItem('super-clicker-save');if(saved){let v=JSON.parse(saved);if(v&&Number.isFinite(v.score)&&Number.isFinite(v.power))s={...s,...v}}}catch(e){}
+render();
+})();
+</script></body></html>
